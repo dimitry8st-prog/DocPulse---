@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>План 30 дней — Дмитрий Степанов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0f1c18;
+      --muted: #3d524a;
+      --line: rgba(15, 28, 24, 0.12);
+      --paper: #f3f6f2;
+      --leaf: #1f6b4f;
+      --leaf-deep: #0d3d2e;
+      --accent: #c45c26;
+      --ok: #1a7a4c;
+      --soft: rgba(31, 107, 79, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Manrope", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 90% 60% at 10% -10%, rgba(31, 107, 79, 0.16), transparent 55%),
+        radial-gradient(ellipse 70% 50% at 100% 0%, rgba(196, 92, 38, 0.1), transparent 50%),
+        linear-gradient(180deg, #e8efe9 0%, var(--paper) 35%, #eef2ec 100%);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      width: min(920px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2.5rem 0 4rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 2.25rem 0 2.75rem;
+      border-bottom: 1px solid var(--line);
+      animation: rise 0.7s ease both;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--leaf);
+      margin-bottom: 0.85rem;
+    }
+
+    h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2.4rem, 6vw, 3.6rem);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--leaf-deep);
+    }
+
+    .hero-lead {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 38rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .chip {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.4rem 0.75rem;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(6px);
+    }
+
+    .chip.ok {
+      border-color: rgba(26, 122, 76, 0.35);
+      color: var(--ok);
+      background: rgba(26, 122, 76, 0.08);
+    }
+
+    /* Sections */
+    section {
+      padding: 2.4rem 0;
+      border-bottom: 1px solid var(--line);
+      animation: rise 0.7s ease both;
+    }
+
+    section:nth-of-type(1) { animation-delay: 0.08s; }
+    section:nth-of-type(2) { animation-delay: 0.14s; }
+    section:nth-of-type(3) { animation-delay: 0.2s; }
+    section:nth-of-type(4) { animation-delay: 0.26s; }
+    section:nth-of-type(5) { animation-delay: 0.32s; }
+    section:nth-of-type(6) { animation-delay: 0.38s; }
+
+    h2 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(1.65rem, 3.5vw, 2.1rem);
+      font-weight: 400;
+      margin-bottom: 1rem;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 1.4rem 0 0.55rem;
+      color: var(--leaf-deep);
+    }
+
+    p, li { color: var(--muted); }
+    p + p { margin-top: 0.75rem; }
+
+    ul, ol {
+      padding-left: 1.15rem;
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    strong { color: var(--ink); font-weight: 700; }
+
+    .assets {
+      display: grid;
+      gap: 0.85rem;
+      margin-top: 1.1rem;
+    }
+
+    @media (min-width: 700px) {
+      .assets { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .asset {
+      padding: 1.1rem 1.15rem;
+      background: rgba(255, 255, 255, 0.7);
+      border-left: 3px solid var(--leaf);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .asset:hover {
+      transform: translateY(-2px);
+      background: #fff;
+    }
+
+    .asset-n {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+
+    .asset h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--ink);
+    }
+
+    .asset p { font-size: 0.88rem; }
+
+    .project-box {
+      margin-top: 1rem;
+      padding: 1.35rem 1.4rem;
+      background:
+        linear-gradient(135deg, rgba(31, 107, 79, 0.09), rgba(196, 92, 38, 0.06));
+      border: 1px solid var(--line);
+    }
+
+    .project-box .label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
+
+    .project-box h3 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 400;
+      color: var(--ink);
+      margin: 0 0 0.55rem;
+    }
+
+    .route {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+    }
+
+    .route th,
+    .route td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.85rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .route th {
+      width: 28%;
+      color: var(--ink);
+      font-weight: 700;
+      background: var(--soft);
+    }
+
+    .route td { color: var(--muted); }
+
+    /* Weeks */
+    .weeks {
+      display: grid;
+      gap: 1rem;
+      margin-top: 1.1rem;
+    }
+
+    .week {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      padding: 1.15rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .week::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--leaf);
+    }
+
+    .week.done::before { background: var(--ok); }
+    .week.done { background: rgba(26, 122, 76, 0.06); }
+
+    .week-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .week-title {
+      font-weight: 800;
+      color: var(--ink);
+      font-size: 1rem;
+    }
+
+    .week-range {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--leaf);
+    }
+
+    .week ul { margin-bottom: 0.75rem; }
+
+    .criterion {
+      font-size: 0.88rem;
+      padding-top: 0.65rem;
+      border-top: 1px dashed var(--line);
+      color: var(--ink);
+    }
+
+    .criterion span {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Checklist */
+    .checks {
+      list-style: none;
+      padding: 0;
+      margin-top: 1rem;
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .checks li {
+      display: flex;
+      gap: 0.7rem;
+      align-items: flex-start;
+      padding: 0.7rem 0.85rem;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+
+    .checks .box {
+      flex-shrink: 0;
+      width: 1.05rem;
+      height: 1.05rem;
+      margin-top: 0.15rem;
+      border: 1.5px solid var(--leaf);
+      background: #fff;
+    }
+
+    .checks li.done .box {
+      background: var(--ok);
+      border-color: var(--ok);
+      position: relative;
+    }
+
+    .checks li.done .box::after {
+      content: "";
+      position: absolute;
+      left: 3px; top: 0;
+      width: 5px; height: 9px;
+      border: solid #fff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .next {
+      margin-top: 1.2rem;
+      padding: 1.2rem 1.3rem;
+      background: var(--leaf-deep);
+      color: #e8f2ec;
+    }
+
+    .next .label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #8fc9ad;
+      margin-bottom: 0.4rem;
+    }
+
+    .next p {
+      color: #d5e8dd;
+      font-size: 0.95rem;
+    }
+
+    .next strong { color: #fff; }
+
+    footer {
+      padding-top: 1.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      animation: rise 0.7s ease both;
+      animation-delay: 0.45s;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 640px) {
+      .route th, .route td {
+        display: block;
+        width: 100%;
+        padding: 0.45rem 0;
+      }
+      .route th {
+        background: transparent;
+        padding-top: 0.9rem;
+        border-bottom: none;
+      }
+      .route tr { border-bottom: 1px solid var(--line); }
+      .route td { border-bottom: none; padding-bottom: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="eyebrow">Дмитрий Степанов · 30 дней</div>
+      <h1>План развития: <em>фриланс</em></h1>
+      <p class="hero-lead">
+        Конвертировать рабочий код и экспертизу в первый оплачиваемый заказ
+        и воспроизводимый процесс получения следующих.
+      </p>
+      <div class="meta">
+        <span class="chip">Вектор: фриланс</span>
+        <span class="chip">MVP: AI-разбор документов</span>
+        <span class="chip ok">Кейс: 9/9 тестов пройдено</span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Почему этот вектор</h2>
+      <p>У меня уже есть три актива, которые большинство фрилансеров нарабатывают годами.</p>
+      <div class="assets">
+        <article class="asset">
+          <div class="asset-n">01</div>
+          <h4>Рабочий код</h4>
+          <p>Telegram-бот (aiogram 3.x) и Life OS с RAG — проверяемые репозитории, не портфолио на словах.</p>
+        </article>
+        <article class="asset">
+          <div class="asset-n">02</div>
+          <h4>Уникальная экспертиза</h4>
+          <p>28 лет в нейрохирургии и неврологии + юридическое и экономическое образование — ров, который не скопировать.</p>
+        </article>
+        <article class="asset">
+          <div class="asset-n">03</div>
+          <h4>Каналы в работе</h4>
+          <p>Профили на Kwork и FL заполняются параллельно с этим планом.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Проект месяца</h2>
+      <div class="project-box">
+        <div class="label">MVP</div>
+        <h3>AI-разбор документов</h3>
+        <p>
+          Расширение бота <strong>python_bot_05_11_25</strong>: анализ медицинских заключений
+          или юридических договоров → структурированный отчёт. Один движок, два системных промпта —
+          медтех и легалтех.
+        </p>
+      </div>
+      <h3>Что уже сделано сегодня</h3>
+      <ul>
+        <li>Скелет модуля <strong>document_analysis.py</strong>: PDF → текст → LLM → отчёт</li>
+        <li>Режимы <strong>MEDICAL</strong> и <strong>LEGAL</strong> с дисклеймерами</li>
+        <li>Тесты на моках без сети: <strong>9 из 9 пройдено</strong></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Маршрут проекта</h2>
+      <table class="route">
+        <tr>
+          <th>Для кого</th>
+          <td>Малые клиники / частные врачи и небольшой бизнес / юристы-фрилансеры. Оба сегмента активны на Kwork/FL.</td>
+        </tr>
+        <tr>
+          <th>Сценарий</th>
+          <td>PDF или фото → извлечение текста → LLM-разбор (диагноз/риски) → отчёт за 10–30 секунд.</td>
+        </tr>
+        <tr>
+          <th>Как проверю</th>
+          <td>10–15 обезличенных документов, ручная проверка + 3–5 тестовых пользователей. Цель: ≥80% отчётов без ручной правки.</td>
+        </tr>
+        <tr>
+          <th>Как презентую</th>
+          <td>Демо-видео 60–90 сек → кейс на Kwork/FL и GitHub → прямые сообщения 10–15 клиентам.</td>
+        </tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Разбивка по неделям</h2>
+      <div class="weeks">
+        <article class="week done">
+          <div class="week-head">
+            <div class="week-title">Неделя 1 — Скелет и первый прогон</div>
+            <div class="week-range">дни 1–7</div>
+          </div>
+          <ul>
+            <li><strong>День 1 (сделано):</strong> скелет document_analysis, промпты, тесты на моках</li>
+            <li>Дни 2–3: подключить Claude/GigaChat, прогнать 2–3 документа, поправить промпты</li>
+            <li>Дни 4–5: интеграция в бота — команда/кнопка, роутинг мед/право, ошибки и логи</li>
+            <li>Дни 6–7: прогон на 10–15 документах, метрика точности, список правок</li>
+          </ul>
+          <p class="criterion"><span>Критерий:</span> бот отвечает структурированным разбором end-to-end</p>
+        </article>
+
+        <article class="week">
+          <div class="week-head">
+            <div class="week-title">Неделя 2 — Доведение до демо</div>
+            <div class="week-range">дни 8–14</div>
+          </div>
+          <ul>
+            <li>Донастройка промптов по итогам недели 1</li>
+            <li>Граничные случаи: нечитаемый скан, не по теме, слишком длинный файл</li>
+            <li>Запись демо-видео (60–90 сек)</li>
+            <li>Обновление README с кейсом наверху</li>
+          </ul>
+          <p class="criterion"><span>Критерий:</span> есть демо-видео и приличный README</p>
+        </article>
+
+        <article class="week">
+          <div class="week-head">
+            <div class="week-title">Неделя 3 — Выход к клиентам</div>
+            <div class="week-range">дни 15–21</div>
+          </div>
+          <ul>
+            <li>Публикация кейса в портфолио Kwork и FL</li>
+            <li>Прямые сообщения 10–15 клиентам: 5 клиник/врачей, 5–10 юристов/МСБ</li>
+            <li>Активные отклики на смежные заказы на биржах</li>
+          </ul>
+          <p class="criterion"><span>Критерий:</span> минимум 5 содержательных диалогов начаты</p>
+        </article>
+
+        <article class="week">
+          <div class="week-head">
+            <div class="week-title">Неделя 4 — Первая сделка</div>
+            <div class="week-range">дни 22–30</div>
+          </div>
+          <ul>
+            <li>Довести хотя бы один диалог до оплаченного заказа</li>
+            <li>Упаковка: бриф, шаблон КП, чек-лист запуска</li>
+            <li>Ретро: что сработало, куда идти следующие 30 дней</li>
+          </ul>
+          <p class="criterion"><span>Критерий:</span> заказ оплачен ИЛИ ≥3 переговоров + готовый питч</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Как измеряем успех</h2>
+      <ul class="checks">
+        <li class="done"><span class="box"></span> Скелет скилла создан и протестирован (день 1)</li>
+        <li><span class="box"></span> Скилл работает end-to-end на реальных примерах (≥80% точность)</li>
+        <li><span class="box"></span> Есть демо-видео и обновлённый README/кейс</li>
+        <li><span class="box"></span> Кейс опубликован на Kwork и FL</li>
+        <li><span class="box"></span> Проведено ≥10 контактов с потенциальными клиентами</li>
+        <li><span class="box"></span> Получен первый заказ или ≥3 активных переговора</li>
+        <li><span class="box"></span> Есть шаблон брифа/КП для повторного использования</li>
+      </ul>
+
+      <div class="next">
+        <div class="label">Следующий шаг</div>
+        <p>
+          Подключить реальный LLM-вызов (Claude / GigaChat) и прогнать скилл
+          на <strong>2–3 живых документах</strong> — дни 2–3 недели 1.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      Clm_03 · document_analysis · тест-ран: 9 passed · июль 2026
+    </footer>
+  </div>
+</body>
+</html>

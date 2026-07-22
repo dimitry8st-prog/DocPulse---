@@ -1,0 +1,10 @@
+.env
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+samples/*
+!samples/.gitkeep
+*.docx
+пособие.pdf
