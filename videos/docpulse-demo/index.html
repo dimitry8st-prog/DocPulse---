@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>DocPulse — демо</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      body { margin: 0; background: #0a1620; }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        font-family: Manrope, system-ui, sans-serif;
+        color: #163A4A;
+      }
+      .clip { position: absolute; inset: 0; }
+      .ground {
+        position: absolute; inset: 0;
+        background: linear-gradient(145deg, #F4F7F9 0%, #E8F1F5 55%, #d9e8ef 100%);
+      }
+      .pad { position: absolute; inset: 0; padding: 96px 120px; box-sizing: border-box; }
+      .eyebrow {
+        font-size: 22px; font-weight: 600; letter-spacing: 0.12em;
+        text-transform: uppercase; color: #1A6B8A; margin: 0 0 20px;
+      }
+      .h1 {
+        font-size: 92px; font-weight: 700; line-height: 1.08;
+        letter-spacing: -0.02em; margin: 0 0 28px; color: #163A4A;
+      }
+      .h2 {
+        font-size: 56px; font-weight: 600; line-height: 1.15;
+        letter-spacing: -0.02em; margin: 0 0 24px; color: #163A4A;
+      }
+      .sub {
+        font-size: 32px; font-weight: 400; line-height: 1.45;
+        color: #0B3D5C; margin: 0; max-width: 1100px;
+      }
+      .card {
+        background: rgba(26, 107, 138, 0.06);
+        border: 1.5px solid rgba(26, 107, 138, 0.22);
+        border-radius: 14px;
+        padding: 28px 32px;
+        margin-bottom: 18px;
+      }
+      .row { display: flex; gap: 16px; flex-wrap: wrap; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 14px 28px; border-radius: 100px;
+        background: #fff; border: 1.5px solid rgba(26, 107, 138, 0.28);
+        font-size: 26px; font-weight: 600; color: #163A4A;
+      }
+      .pill.accent {
+        background: #1A6B8A; color: #F4F7F9; border-color: #1A6B8A;
+      }
+      .chat {
+        width: 920px; background: #fff;
+        border-radius: 18px; border: 1.5px solid rgba(26, 107, 138, 0.2);
+        padding: 28px; box-shadow: none;
+      }
+      .bubble {
+        background: #E8F1F5; border-radius: 14px; padding: 18px 22px;
+        font-size: 24px; line-height: 1.4; margin-bottom: 16px;
+      }
+      .bubble.user {
+        background: rgba(26, 107, 138, 0.12);
+        margin-left: 120px;
+      }
+      .pdf-chip {
+        display: inline-flex; align-items: center; gap: 12px;
+        padding: 18px 24px; border-radius: 12px;
+        background: #fff; border: 1.5px dashed rgba(26, 107, 138, 0.4);
+        font-size: 26px; font-weight: 600;
+      }
+      .wait { font-size: 28px; color: #1A6B8A; margin-top: 28px; font-weight: 500; }
+      .mark {
+        position: absolute; right: 120px; bottom: 96px;
+        font-size: 28px; font-weight: 700; color: #1A6B8A; letter-spacing: 0.04em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="44"
+    >
+      <!-- Frame 1: Hook 0–6.5 -->
+      <section id="scene-1-hook" class="clip" data-start="0" data-duration="6.5" data-track-index="1">
+        <div class="ground"></div>
+        <div class="pad">
+          <p class="eyebrow" id="f1-eye">Telegram · AI-разбор</p>
+          <h1 class="h1" id="f1-title">DocPulse</h1>
+          <p class="sub" id="f1-sub">Мед и право. PDF в Telegram.</p>
+        </div>
+        <div class="mark" id="f1-mark">DocPulse</div>
+      </section>
+
+      <!-- Frame 2: Menu 6.5–13.1 -->
+      <section id="scene-2-menu" class="clip" data-start="6.5" data-duration="6.6" data-track-index="1">
+        <div class="ground"></div>
+        <div class="pad">
+          <p class="eyebrow" id="f2-eye">Старт</p>
+          <h2 class="h2" id="f2-title">Сразу понятное меню</h2>
+          <div class="chat" id="f2-chat">
+            <div class="bubble">Привет. Я ассистент DocPulse. Выберите действие 👇</div>
+            <div class="row" id="f2-btns">
+              <span class="pill accent">🩺 Медицина</span>
+              <span class="pill">📄 Право</span>
+              <span class="pill">ℹ️ Режим</span>
+              <span class="pill">🗑 Сброс</span>
+              <span class="pill">❓ Помощь</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Frame 3: Upload 13.1–22.1 -->
+      <section id="scene-3-upload" class="clip" data-start="13.1" data-duration="9" data-track-index="1">
+        <div class="ground"></div>
+        <div class="pad">
+          <p class="eyebrow" id="f3-eye">Медицина</p>
+          <h2 class="h2" id="f3-title">Загружаете заключение</h2>
+          <div class="pdf-chip" id="f3-pdf">📄 med_zakluchenie.pdf</div>
+          <p class="wait" id="f3-wait">Читаю документ… обычно 10–30 секунд</p>
+        </div>
+      </section>
+
+      <!-- Frame 4: Report 22.1–30.2 -->
+      <section id="scene-4-report" class="clip" data-start="22.1" data-duration="8.1" data-track-index="1">
+        <div class="ground"></div>
+        <div class="pad">
+          <p class="eyebrow" id="f4-eye">Отчёт</p>
+          <h2 class="h2" id="f4-title">Только факты из файла</h2>
+          <div class="card" id="f4-c1"><strong>1. Диагноз / заключение</strong><div style="margin-top:8px;font-weight:400">Кратко по тексту документа</div></div>
+          <div class="card" id="f4-c2"><strong>2. Ключевые показатели</strong><div style="margin-top:8px;font-weight:400">Значения без подмены цифр</div></div>
+          <div class="card" id="f4-c3"><strong>3. Риски и противопоказания</strong><div style="margin-top:8px;font-weight:400">Если есть в документе — отдельным блоком</div></div>
+        </div>
+      </section>
+
+      <!-- Frame 5: Follow-up 30.2–36 -->
+      <section id="scene-5-followup" class="clip" data-start="30.2" data-duration="5.8" data-track-index="1">
+        <div class="ground"></div>
+        <div class="pad">
+          <p class="eyebrow" id="f5-eye">Уточнение</p>
+          <h2 class="h2" id="f5-title">Вопросы по этому же файлу</h2>
+          <div class="chat" id="f5-chat">
+            <div class="bubble user" id="f5-q">Какие риски указаны?</div>
+            <div class="bubble" id="f5-a">Ответ строится только по загруженному документу.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Frame 6: Close 36–44 -->
+      <section id="scene-6-close" class="clip" data-start="36" data-duration="8" data-track-index="1">
+        <div class="ground"></div>
+        <div class="pad">
+          <p class="eyebrow" id="f6-eye">Право · финал</p>
+          <h1 class="h1" id="f6-title">DocPulse</h1>
+          <p class="sub" id="f6-sub">Разбор документов в Telegram.</p>
+          <div class="row" id="f6-pills" style="margin-top:36px">
+            <span class="pill accent">📄 Право</span>
+            <span class="pill">🩺 Медицина</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Premixed audio: louder BGM + VO -->
+      <audio
+        id="mix"
+        class="clip"
+        data-start="0"
+        data-duration="44"
+        data-track-index="0"
+        src="audio/mix_full.mp3"
+        data-volume="1"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Frame 1
+      tl.from("#f1-eye", { opacity: 0, y: 20, duration: 0.45, ease: "power2.out" }, 0.15);
+      tl.from("#f1-title", { opacity: 0, y: 36, duration: 0.6, ease: "power3.out" }, 0.28);
+      tl.from("#f1-sub", { opacity: 0, y: 24, duration: 0.5, ease: "power2.out" }, 0.45);
+      tl.from("#f1-mark", { opacity: 0, duration: 0.35 }, 0.8);
+
+      // Frame 2 @ 6.5
+      tl.from("#f2-eye", { opacity: 0, y: 16, duration: 0.35 }, 6.6);
+      tl.from("#f2-title", { opacity: 0, y: 28, duration: 0.45 }, 6.7);
+      tl.from("#f2-chat", { opacity: 0, y: 28, duration: 0.5 }, 6.85);
+      tl.from("#f2-btns .pill", { opacity: 0, y: 14, duration: 0.35, stagger: 0.06 }, 7.1);
+
+      // Frame 3 @ 13.1
+      tl.from("#f3-eye", { opacity: 0, y: 16, duration: 0.35 }, 13.2);
+      tl.from("#f3-title", { opacity: 0, y: 28, duration: 0.45 }, 13.3);
+      tl.from("#f3-pdf", { opacity: 0, y: 20, duration: 0.4 }, 13.5);
+      tl.from("#f3-wait", { opacity: 0, duration: 0.4 }, 13.9);
+
+      // Frame 4 @ 22.1
+      tl.from("#f4-eye", { opacity: 0, y: 16, duration: 0.35 }, 22.2);
+      tl.from("#f4-title", { opacity: 0, y: 24, duration: 0.45 }, 22.3);
+      tl.from("#f4-c1", { opacity: 0, y: 16, duration: 0.35 }, 22.5);
+      tl.from("#f4-c2", { opacity: 0, y: 16, duration: 0.35 }, 22.75);
+      tl.from("#f4-c3", { opacity: 0, y: 16, duration: 0.35 }, 23.0);
+
+      // Frame 5 @ 30.2
+      tl.from("#f5-eye", { opacity: 0, y: 16, duration: 0.35 }, 30.3);
+      tl.from("#f5-title", { opacity: 0, y: 24, duration: 0.4 }, 30.4);
+      tl.from("#f5-q", { opacity: 0, y: 16, duration: 0.35 }, 30.65);
+      tl.from("#f5-a", { opacity: 0, y: 16, duration: 0.35 }, 31.05);
+
+      // Frame 6 @ 36
+      tl.from("#f6-eye", { opacity: 0, y: 16, duration: 0.35 }, 36.1);
+      tl.from("#f6-title", { opacity: 0, y: 28, duration: 0.55 }, 36.25);
+      tl.from("#f6-sub", { opacity: 0, y: 18, duration: 0.4 }, 36.5);
+      tl.from("#f6-pills .pill", { opacity: 0, y: 12, duration: 0.35, stagger: 0.08 }, 36.8);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

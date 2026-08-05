@@ -8,3 +8,9 @@ samples/*
 !samples/.gitkeep
 *.docx
 пособие.pdf
+out/
+videos/**/node_modules/
+videos/**/renders/
+videos/**/*.log
+videos/**/.hyperframes/
+ПЛАН.zip

@@ -22,13 +22,13 @@ DocPulse — MVP проекта на 30 дней (вектор: фриланс).
 ## Как это работает
 
 ```
-PDF → извлечение текста (pypdf) → Claude API → структурированный разбор → ответ в Telegram
+PDF → извлечение текста (pypdf) → GigaChat API → структурированный разбор → ответ в Telegram
 ```
 
 Слои независимы (можно тестировать и менять по отдельности):
 
 1. **Извлечение** — `extract_pdf_text()` в `document_analysis.py`
-2. **LLM** — `LLMClient` (Anthropic Claude)
+2. **LLM** — `LLMClient` (GigaChat)
 3. **Формат ответа** — `AnalysisResult.as_telegram_text()`
 4. **Транспорт** — `bot.py` (aiogram 3.x)
 
@@ -53,9 +53,11 @@ copy .env.example .env
 Заполнить:
 
 ```env
-BOT_TOKEN=...              # от @BotFather
-ANTHROPIC_API_KEY=...      # https://console.anthropic.com/
-# ANTHROPIC_MODEL=claude-sonnet-4-6
+BOT_TOKEN=...                 # от @BotFather
+GIGACHAT_CREDENTIALS=...      # https://developers.sber.ru/studio
+# GIGACHAT_SCOPE=GIGACHAT_API_PERS
+# GIGACHAT_MODEL=GigaChat
+# GIGACHAT_VERIFY_SSL_CERTS=false
 ```
 
 ### 3. Запустить бота
@@ -69,8 +71,9 @@ py bot.py
 ### 4. Локально без Telegram (только LLM)
 
 ```bash
-py run_local.py samples/example.pdf --mode medical
-py run_local.py samples/dogovor.pdf --mode legal
+py run_local.py samples/med_zakluchenie.pdf --mode medical
+py run_local.py samples/med_analizy.pdf --mode medical
+py run_local.py samples/dogovor_uslugi.pdf --mode legal
 ```
 
 ### 5. Тесты (без сети и без ключей — моки)
