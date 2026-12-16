@@ -93,7 +93,7 @@ def answer_followup(
     try:
         raw = client.call_raw(FOLLOWUP_SYSTEM_PROMPT, user_payload)
     except Exception as exc:
-        log.exception("Follow-up LLM error: %s", exc)
+        log.error("Follow-up LLM error: %s", type(exc).__name__)
         return NOT_IN_DOC_MSG
 
     answer = (raw or "").strip()

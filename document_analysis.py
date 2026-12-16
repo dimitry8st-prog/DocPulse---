@@ -17,6 +17,8 @@ from enum import Enum
 
 log = logging.getLogger("bot.document_analysis")
 
+MAX_PDF_BYTES = 10 * 1024 * 1024
+MAX_PAGES = 200
 MAX_CHARS = 40_000
 MIN_CHARS_FOR_ANALYSIS = 50
 
@@ -63,12 +65,23 @@ def extract_pdf_text(pdf_bytes: bytes) -> str:
     """Извлекает текст из PDF (in-memory, без временных файлов на диске)."""
     from pypdf import PdfReader
 
+    if not pdf_bytes or len(pdf_bytes) > MAX_PDF_BYTES:
+        raise DocumentAnalysisError(ADAPTIVE_UNRECOGNIZED_MSG)
     try:
         reader = PdfReader(io.BytesIO(pdf_bytes))
+        if len(reader.pages) > MAX_PAGES:
+            raise DocumentAnalysisError(ADAPTIVE_UNRECOGNIZED_MSG)
+        pages = []
+        remaining = MAX_CHARS
+        for page in reader.pages:
+            chunk = (page.extract_text() or "")[:remaining]
+            pages.append(chunk)
+            remaining -= len(chunk) + 1
+            if remaining <= 0:
+                break
     except Exception as exc:
         raise DocumentAnalysisError(ADAPTIVE_UNRECOGNIZED_MSG) from exc
 
-    pages = [page.extract_text() or "" for page in reader.pages]
     text = "\n".join(pages).strip()
     log.info("PDF: %d страниц, %d символов извлечено", len(pages), len(text))
 
@@ -222,7 +235,7 @@ def classify_doc_mode_llm(client: LLMClient, text: str) -> DocMode | None:
     """Короткая LLM-классификация, если эвристика не уверена."""
     snippet = text[:3500]
     raw = client.call(_CLASSIFY_SYSTEM, snippet).strip().upper()
-    log.info("LLM-классификация сырой ответ: %s", raw[:80])
+    log.info("Классификация завершена")
     if "MEDICAL" in raw and "LEGAL" not in raw:
         return DocMode.MEDICAL
     if "LEGAL" in raw and "MEDICAL" not in raw:
@@ -595,7 +608,7 @@ def analyze_document(
             except DocumentAnalysisError:
                 raise
             except Exception as exc:
-                log.warning("LLM-классификация не удалась: %s", exc)
+                log.warning("LLM-классификация не удалась: %s", type(exc).__name__)
                 detected = None
         if detected is None:
             if allow_force_fallback:
@@ -620,8 +633,8 @@ def analyze_document(
     except DocumentAnalysisError:
         raise
     except Exception as exc:
-        log.error("LLM-вызов не удался: %s", exc)
-        raise DocumentAnalysisError(f"Сбой при анализе документа: {exc}") from exc
+        log.error("LLM-вызов не удался: %s", type(exc).__name__)
+        raise DocumentAnalysisError("Сбой при анализе документа") from exc
 
     # Если модель сама написала, что тип другой — один автоматический re-run
     corrected = looks_like_mode_mismatch(raw, effective)
@@ -630,8 +643,8 @@ def analyze_document(
         try:
             raw = client.call(SYSTEM_PROMPTS[corrected], text)
         except Exception as exc:
-            log.error("Повторный LLM-вызов не удался: %s", exc)
-            raise DocumentAnalysisError(f"Сбой при анализе документа: {exc}") from exc
+            log.error("Повторный LLM-вызов не удался: %s", type(exc).__name__)
+            raise DocumentAnalysisError("Сбой при анализе документа") from exc
         if switched_from is None and corrected != preferred:
             switched_from = preferred
         elif switched_from == corrected:
