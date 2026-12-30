@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import random
 import time
 from pathlib import Path
 
@@ -48,6 +47,9 @@ logging.basicConfig(
 log = logging.getLogger("bot")
 
 router = Router()
+# Never look up a private document by user ID from a group or channel.
+router.message.filter(F.chat.type == "private", lambda message: bool(message.from_user and message.from_user.id == message.chat.id))
+router.callback_query.filter(F.message.chat.type == "private", lambda callback: bool(callback.message and callback.from_user.id == callback.message.chat.id))
 
 # user_id -> режим разбора
 _user_mode: dict[int, DocMode] = {}
@@ -55,6 +57,24 @@ _user_mode: dict[int, DocMode] = {}
 _user_force_mode: dict[int, bool] = {}
 # user_id -> последний разобранный документ (для follow-up)
 _user_doc: dict[int, DocSession] = {}
+_pending: dict[int, object] = {}
+_expiry: dict[int, asyncio.TimerHandle] = {}
+DOCUMENT_TTL_SECONDS = 30 * 60
+
+
+def forget_document(uid: int) -> DocSession | None:
+    _pending.pop(uid, None)
+    handle = _expiry.pop(uid, None)
+    if handle:
+        handle.cancel()
+    return _user_doc.pop(uid, None)
+
+
+def remember_document(uid: int, session: DocSession) -> None:
+    forget_document(uid)
+    _user_doc[uid] = session
+    _expiry[uid] = asyncio.get_running_loop().call_later(DOCUMENT_TTL_SECONDS, forget_document, uid)
+
 
 CB_MEDICAL = "dp:med"
 CB_LEGAL = "dp:leg"
@@ -155,7 +175,7 @@ async def _mode_status_text(uid: int) -> str:
 
 
 async def _clear_doc(uid: int) -> str:
-    had = _user_doc.pop(uid, None)
+    had = forget_document(uid)
     log.info("event=cmd")
     if had:
         return (
@@ -271,19 +291,25 @@ async def handle_document(message: Message, bot: Bot) -> None:
     if doc.file_size is None or not 0 < doc.file_size <= MAX_PDF_BYTES:
         await message.answer("Нужен непустой PDF размером до 10 МБ.", reply_markup=menu)
         return
+    forget_document(uid)
+    ticket = _pending[uid] = object()
     wait = await message.answer(
-        "Читаю PDF и определяю тип документа…\n_обычно 10–30 секунд_",
+        "Читаю PDF и определяю тип документа…",
         parse_mode="Markdown",
     )
     started = time.monotonic()
 
     try:
+        if _pending.get(uid) is not ticket:
+            return
         file = await bot.get_file(doc.file_id)
         buf = await bot.download_file(file.file_path)
         pdf_bytes = buf.read(MAX_PDF_BYTES + 1)
         if not pdf_bytes.startswith(b"%PDF-") or len(pdf_bytes) > MAX_PDF_BYTES:
             raise DocumentAnalysisError(ADAPTIVE_UNRECOGNIZED_MSG)
 
+        if _pending.get(uid) is not ticket:
+            return
         result = await asyncio.to_thread(
             analyze_document,
             pdf_bytes,
@@ -293,20 +319,16 @@ async def handle_document(message: Message, bot: Bot) -> None:
             filename=doc.file_name,
             allow_force_fallback=force,
         )
-        elapsed = time.monotonic() - started
-        target = random.uniform(10.0, 30.0)
-        remaining = target - elapsed
-        if remaining > 0:
-            log.info("event=pause")
-            await asyncio.sleep(remaining)
+        if _pending.get(uid) is not ticket:
+            return
 
         _user_mode[uid] = result.mode
-        _user_doc[uid] = DocSession(
+        remember_document(uid, DocSession(
             filename=doc.file_name or "",
             mode=result.mode,
             document_text=result.document_text,
             analysis_preview=result.raw_text,
-        )
+        ))
         total = time.monotonic() - started
         log.info(
             "pdf_ok chars=%d reply_len=%d total=%.1fs",
@@ -339,6 +361,8 @@ async def handle_document(message: Message, bot: Bot) -> None:
             reply_markup=menu,
         )
     finally:
+        if _pending.get(uid) is ticket:
+            _pending.pop(uid)
         try:
             await wait.delete()
         except Exception:
@@ -372,7 +396,8 @@ async def handle_text(message: Message) -> None:
                 session,
                 _llm(),
             )
-            await safe_answer(message, answer)
+            if _user_doc.get(uid) is session:
+                await safe_answer(message, answer)
         except Exception as exc:
             log.warning("followup_fail error=%s", type(exc).__name__)
             await message.answer(
