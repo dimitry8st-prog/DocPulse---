@@ -20,6 +20,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from aiogram import Bot, Dispatcher, F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -141,17 +142,25 @@ async def safe_answer(
     text: str,
     *,
     with_menu: bool = True,
-) -> None:
+) -> bool:
     """Сначала Markdown; если Telegram не парсит сущности — шлём plain text."""
     if len(text) > 4000:
         text = text[:3900] + "\n\n…(обрезано)"
     markup = inline_menu(get_mode(_uid_from_message(message))) if with_menu else None
     try:
-        await message.answer(text, parse_mode="Markdown", reply_markup=markup)
+        try:
+            await message.answer(text, parse_mode="Markdown", reply_markup=markup)
+        except TelegramBadRequest as exc:
+            if "can't parse entities" not in exc.message.lower():
+                raise
+            # Telegram explicitly rejected the first message. No delivery occurred.
+            await message.answer(text, parse_mode=None, reply_markup=markup)
     except Exception as exc:
-        log.warning("Markdown не принят Telegram (%s) — отправляю без разметки", type(exc).__name__)
-        plain = text.replace("*", "").replace("_", "").replace("`", "")
-        await message.answer(plain, reply_markup=markup)
+        # A timeout can follow successful delivery. Never resend or reclassify
+        # a delivery problem as a failed document analysis.
+        log.warning("delivery_unconfirmed error=%s", type(exc).__name__)
+        return False
+    return True
 
 
 async def _apply_mode(uid: int, mode: DocMode) -> str:
@@ -293,13 +302,14 @@ async def handle_document(message: Message, bot: Bot) -> None:
         return
     forget_document(uid)
     ticket = _pending[uid] = object()
-    wait = await message.answer(
-        "Читаю PDF и определяю тип документа…",
-        parse_mode="Markdown",
-    )
+    wait = None
     started = time.monotonic()
-
     try:
+        try:
+            wait = await message.answer("Читаю PDF и определяю тип документа…", parse_mode="Markdown")
+        except Exception as exc:
+            log.warning("progress_unconfirmed error=%s", type(exc).__name__)
+            return
         if _pending.get(uid) is not ticket:
             return
         file = await bot.get_file(doc.file_id)
@@ -364,7 +374,8 @@ async def handle_document(message: Message, bot: Bot) -> None:
         if _pending.get(uid) is ticket:
             _pending.pop(uid)
         try:
-            await wait.delete()
+            if wait is not None:
+                await wait.delete()
         except Exception:
             pass
 
