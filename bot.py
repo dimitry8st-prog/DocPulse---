@@ -188,7 +188,7 @@ async def _clear_doc(uid: int) -> str:
     log.info("event=cmd")
     if had:
         return (
-            f"🗑 Контекст сброшен (*{had.filename or 'без имени'}*).\n"
+            "🗑 Контекст сброшен.\n"
             "Пришлите новый PDF или задайте вопрос по базе знаний."
         )
     return "Контекста документа не было. Пришлите PDF для разбора."
@@ -334,7 +334,7 @@ async def handle_document(message: Message, bot: Bot) -> None:
 
         _user_mode[uid] = result.mode
         remember_document(uid, DocSession(
-            filename=doc.file_name or "",
+            filename="",  # Filename is only needed for local mode detection.
             mode=result.mode,
             document_text=result.document_text,
             analysis_preview=result.raw_text,

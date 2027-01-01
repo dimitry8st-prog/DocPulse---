@@ -64,3 +64,12 @@ def test_progress_failure_cleans_ticket_without_retry():
         msg.answer.assert_awaited_once()
         transport.get_file.assert_not_awaited()
     asyncio.run(check())
+
+
+def test_reset_does_not_repeat_document_name():
+    async def check():
+        bot.remember_document(18, SimpleNamespace(filename="private-marker.pdf"))
+        reply = await bot._clear_doc(18)
+        assert "private-marker" not in reply
+        assert 18 not in bot._user_doc and 18 not in bot._expiry
+    asyncio.run(check())

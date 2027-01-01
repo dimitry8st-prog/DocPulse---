@@ -83,7 +83,6 @@ def answer_followup(
 
     user_payload = (
         f"Режим документа: {session.mode.value}\n"
-        f"Имя файла: {session.filename or 'без имени'}\n"
         f"{preview_block}\n"
         f"=== DOCUMENT ===\n{doc}\n=== КОНЕЦ DOCUMENT ===\n\n"
         f"Уточняющий вопрос пользователя:\n{q}\n\n"

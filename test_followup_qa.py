@@ -28,6 +28,7 @@ def test_followup_uses_document_text():
     assert "форс-мажор" in out.lower() or "Форс" in out
     assert llm.calls
     system, user = llm.calls[0]
+    assert session.filename not in user + system
     assert "DOCUMENT" in user
     assert "стихийные" in user
     assert "STRICT" in system or "документу" in system.lower()
