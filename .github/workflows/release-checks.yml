@@ -1,0 +1,41 @@
+name: Release checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      ANONYMIZED_TELEMETRY: "False"
+      HF_HUB_OFFLINE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install and verify dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+      - name: Run regression suite
+        run: |
+          python -m pytest -q --tb=short --junitxml="$RUNNER_TEMP/results.xml"
+          python - "$RUNNER_TEMP/results.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          report = ET.parse(sys.argv[1])
+          cases = report.findall(".//testcase")
+          if not cases or report.findall(".//skipped"):
+              raise SystemExit("Empty suite or skipped tests require review")
+          print(len(cases), "tests executed")
+          PY

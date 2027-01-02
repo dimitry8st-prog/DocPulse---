@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import random
 import time
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from aiogram import Bot, Dispatcher, F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
@@ -30,6 +30,7 @@ from aiogram.types import (
 )
 
 from document_analysis import (
+    MAX_PDF_BYTES,
     ADAPTIVE_UNRECOGNIZED_MSG,
     DocMode,
     DocumentAnalysisError,
@@ -47,6 +48,9 @@ logging.basicConfig(
 log = logging.getLogger("bot")
 
 router = Router()
+# Never look up a private document by user ID from a group or channel.
+router.message.filter(F.chat.type == "private", lambda message: bool(message.from_user and message.from_user.id == message.chat.id))
+router.callback_query.filter(F.message.chat.type == "private", lambda callback: bool(callback.message and callback.from_user.id == callback.message.chat.id))
 
 # user_id -> режим разбора
 _user_mode: dict[int, DocMode] = {}
@@ -54,6 +58,24 @@ _user_mode: dict[int, DocMode] = {}
 _user_force_mode: dict[int, bool] = {}
 # user_id -> последний разобранный документ (для follow-up)
 _user_doc: dict[int, DocSession] = {}
+_pending: dict[int, object] = {}
+_expiry: dict[int, asyncio.TimerHandle] = {}
+DOCUMENT_TTL_SECONDS = 30 * 60
+
+
+def forget_document(uid: int) -> DocSession | None:
+    _pending.pop(uid, None)
+    handle = _expiry.pop(uid, None)
+    if handle:
+        handle.cancel()
+    return _user_doc.pop(uid, None)
+
+
+def remember_document(uid: int, session: DocSession) -> None:
+    forget_document(uid)
+    _user_doc[uid] = session
+    _expiry[uid] = asyncio.get_running_loop().call_later(DOCUMENT_TTL_SECONDS, forget_document, uid)
+
 
 CB_MEDICAL = "dp:med"
 CB_LEGAL = "dp:leg"
@@ -120,23 +142,31 @@ async def safe_answer(
     text: str,
     *,
     with_menu: bool = True,
-) -> None:
+) -> bool:
     """Сначала Markdown; если Telegram не парсит сущности — шлём plain text."""
     if len(text) > 4000:
         text = text[:3900] + "\n\n…(обрезано)"
     markup = inline_menu(get_mode(_uid_from_message(message))) if with_menu else None
     try:
-        await message.answer(text, parse_mode="Markdown", reply_markup=markup)
+        try:
+            await message.answer(text, parse_mode="Markdown", reply_markup=markup)
+        except TelegramBadRequest as exc:
+            if "can't parse entities" not in exc.message.lower():
+                raise
+            # Telegram explicitly rejected the first message. No delivery occurred.
+            await message.answer(text, parse_mode=None, reply_markup=markup)
     except Exception as exc:
-        log.warning("Markdown не принят Telegram (%s) — отправляю без разметки", exc)
-        plain = text.replace("*", "").replace("_", "").replace("`", "")
-        await message.answer(plain, reply_markup=markup)
+        # A timeout can follow successful delivery. Never resend or reclassify
+        # a delivery problem as a failed document analysis.
+        log.warning("delivery_unconfirmed error=%s", type(exc).__name__)
+        return False
+    return True
 
 
 async def _apply_mode(uid: int, mode: DocMode) -> str:
     _user_mode[uid] = mode
     _user_force_mode[uid] = True
-    log.info("user=%s mode=%s force=1", uid, mode.value)
+    log.info("event=mode")
     label = "медицинский" if mode == DocMode.MEDICAL else "юридический"
     return (
         f"✅ Режим: *{label}* (принудительно).\n"
@@ -154,11 +184,11 @@ async def _mode_status_text(uid: int) -> str:
 
 
 async def _clear_doc(uid: int) -> str:
-    had = _user_doc.pop(uid, None)
-    log.info("user=%s cmd=clear had_doc=%s", uid, bool(had))
+    had = forget_document(uid)
+    log.info("event=cmd")
     if had:
         return (
-            f"🗑 Контекст сброшен (*{had.filename or 'без имени'}*).\n"
+            "🗑 Контекст сброшен.\n"
             "Пришлите новый PDF или задайте вопрос по базе знаний."
         )
     return "Контекста документа не было. Пришлите PDF для разбора."
@@ -169,7 +199,7 @@ async def _clear_doc(uid: int) -> str:
 async def cmd_start(message: Message) -> None:
     uid = _uid_from_message(message)
     mode = get_mode(uid)
-    log.info("user=%s cmd=start/help mode=%s", uid, mode.value)
+    log.info("event=cmd")
     # Убираем старую reply-клавиатуру, если была
     await message.answer(
         _WELCOME.format(mode=mode.value),
@@ -216,7 +246,7 @@ async def cmd_clear(message: Message) -> None:
 async def on_menu_callback(callback: CallbackQuery) -> None:
     uid = _uid_from_callback(callback)
     data = callback.data or ""
-    log.info("user=%s callback=%s", uid, data)
+    log.info("event=callback")
 
     if data == CB_MEDICAL:
         text = await _apply_mode(uid, DocMode.MEDICAL)
@@ -267,25 +297,33 @@ async def handle_document(message: Message, bot: Bot) -> None:
 
     preferred = get_mode(uid)
     force = _user_force_mode.pop(uid, False)
-    log.info(
-        "user=%s pdf=%r size=%s preferred=%s force=%s",
-        uid,
-        doc.file_name,
-        doc.file_size,
-        preferred.value,
-        force,
-    )
-    wait = await message.answer(
-        "Читаю PDF и определяю тип документа…\n_обычно 10–30 секунд_",
-        parse_mode="Markdown",
-    )
+    if doc.file_size is None or not 0 < doc.file_size <= MAX_PDF_BYTES:
+        await message.answer("Нужен непустой PDF размером до 10 МБ.", reply_markup=menu)
+        return
+    forget_document(uid)
+    ticket = _pending[uid] = object()
+    wait = None
     started = time.monotonic()
-
     try:
+        try:
+            wait = await message.answer("Читаю PDF и определяю тип документа…", parse_mode="Markdown")
+        except Exception as exc:
+            log.warning("progress_unconfirmed error=%s", type(exc).__name__)
+            return
+        if _pending.get(uid) is not ticket:
+            return
         file = await bot.get_file(doc.file_id)
+        if _pending.get(uid) is not ticket:
+            return
         buf = await bot.download_file(file.file_path)
-        pdf_bytes = buf.read()
+        if _pending.get(uid) is not ticket:
+            return
+        pdf_bytes = buf.read(MAX_PDF_BYTES + 1)
+        if not pdf_bytes.startswith(b"%PDF-") or len(pdf_bytes) > MAX_PDF_BYTES:
+            raise DocumentAnalysisError(ADAPTIVE_UNRECOGNIZED_MSG)
 
+        if _pending.get(uid) is not ticket:
+            return
         result = await asyncio.to_thread(
             analyze_document,
             pdf_bytes,
@@ -295,26 +333,19 @@ async def handle_document(message: Message, bot: Bot) -> None:
             filename=doc.file_name,
             allow_force_fallback=force,
         )
-        elapsed = time.monotonic() - started
-        target = random.uniform(10.0, 30.0)
-        remaining = target - elapsed
-        if remaining > 0:
-            log.info("user=%s pause=%.1fs target=%.1fs", uid, remaining, target)
-            await asyncio.sleep(remaining)
+        if _pending.get(uid) is not ticket:
+            return
 
         _user_mode[uid] = result.mode
-        _user_doc[uid] = DocSession(
-            filename=doc.file_name or "",
+        remember_document(uid, DocSession(
+            filename="",  # Filename is only needed for local mode detection.
             mode=result.mode,
             document_text=result.document_text,
             analysis_preview=result.raw_text,
-        )
+        ))
         total = time.monotonic() - started
         log.info(
-            "user=%s pdf_ok mode=%s switched_from=%s chars=%d reply_len=%d total=%.1fs",
-            uid,
-            result.mode.value,
-            result.mode_switched_from.value if result.mode_switched_from else None,
+            "pdf_ok chars=%d reply_len=%d total=%.1fs",
             len(result.document_text),
             len(result.raw_text),
             total,
@@ -322,7 +353,7 @@ async def handle_document(message: Message, bot: Bot) -> None:
 
         await safe_answer(message, result.as_telegram_text())
     except DocumentAnalysisError as exc:
-        log.warning("user=%s pdf_fail analysis: %s", uid, exc)
+        log.warning("pdf_fail error=%s", type(exc).__name__)
         msg = str(exc)
         if ADAPTIVE_UNRECOGNIZED_MSG in msg or msg == ADAPTIVE_UNRECOGNIZED_MSG:
             await message.answer(
@@ -334,18 +365,21 @@ async def handle_document(message: Message, bot: Bot) -> None:
             )
         else:
             await message.answer(
-                f"Не удалось разобрать документ:\n{exc}",
+                "Не удалось разобрать документ.",
                 reply_markup=menu,
             )
     except Exception as exc:
-        log.exception("user=%s pdf_fail unexpected", uid)
+        log.warning("pdf_fail error=%s", type(exc).__name__)
         await message.answer(
-            f"Сбой при обработке: {exc}",
+            "Сбой при обработке документа.",
             reply_markup=menu,
         )
     finally:
+        if _pending.get(uid) is ticket:
+            _pending.pop(uid)
         try:
-            await wait.delete()
+            if wait is not None:
+                await wait.delete()
         except Exception:
             pass
 
@@ -362,26 +396,29 @@ async def handle_text(message: Message) -> None:
         return
 
     if is_live_chat(question):
-        log.info("user=%s route=live", uid)
+        log.info("event=route")
         await message.answer(LIVE_REPLY, parse_mode="Markdown", reply_markup=menu)
         return
 
     session = _user_doc.get(uid)
     if session and session.document_text.strip():
-        log.info("user=%s route=followup file=%r q=%r", uid, session.filename, question[:80])
+        log.info("event=route")
         wait = await message.answer("Сверяю с загруженным документом…")
         try:
+            if _user_doc.get(uid) is not session:
+                return
             answer = await asyncio.to_thread(
                 answer_followup,
                 question,
                 session,
                 _llm(),
             )
-            await safe_answer(message, answer)
+            if _user_doc.get(uid) is session:
+                await safe_answer(message, answer)
         except Exception as exc:
-            log.exception("user=%s followup_fail", uid)
+            log.warning("followup_fail error=%s", type(exc).__name__)
             await message.answer(
-                f"Не удалось ответить по документу: {exc}",
+                "Не удалось ответить по документу.",
                 reply_markup=menu,
             )
         finally:
@@ -391,7 +428,7 @@ async def handle_text(message: Message) -> None:
                 pass
         return
 
-    log.info("user=%s route=rag q=%r", uid, question[:80])
+    log.info("event=route")
     vault_raw = os.getenv("VAULT_DIR", "").strip()
     vault_dir = Path(vault_raw) if vault_raw else None
 
@@ -405,9 +442,9 @@ async def handle_text(message: Message) -> None:
         )
         await safe_answer(message, answer)
     except Exception as exc:
-        log.exception("user=%s rag_fail", uid)
+        log.warning("rag_fail error=%s", type(exc).__name__)
         await message.answer(
-            f"{NOT_FOUND_MSG}\n\n(техническая ошибка: {exc})",
+            NOT_FOUND_MSG,
             reply_markup=menu,
         )
     finally:

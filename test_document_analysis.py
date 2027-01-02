@@ -349,3 +349,21 @@ def test_prompts_require_fixed_section_headers():
         "*8. Дисклеймер*",
     ):
         assert header in legal
+
+
+def test_synthetic_pdf_round_trip():
+    from io import BytesIO
+    from reportlab.pdfgen.canvas import Canvas
+    buf = BytesIO()
+    canvas = Canvas(buf)
+    text = "Synthetic document for a local extraction test with known content."
+    canvas.drawString(20, 750, text)
+    canvas.save()
+    assert extract_pdf_text(buf.getvalue()) == text
+
+
+def test_reject_oversized_pdf_before_parser(monkeypatch):
+    monkeypatch.setattr("document_analysis.MAX_PDF_BYTES", 3)
+    monkeypatch.setattr("pypdf.PdfReader", lambda *_: pytest.fail("unexpected parse"))
+    with pytest.raises(DocumentAnalysisError):
+        extract_pdf_text(b"1234")

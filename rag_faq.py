@@ -157,9 +157,7 @@ def retrieve(
     )
     selected = [c for s, c in ranked if s >= min_score][:top_k]
     log.info(
-        "RAG retrieve: q=%r tokens=%s hits=%d",
-        question[:80],
-        q_tokens[:12],
+        "RAG retrieve hits=%d",
         len(selected),
     )
     return selected
@@ -209,7 +207,7 @@ def answer_from_rag(
     try:
         raw = client.call_raw(FAQ_SYSTEM_PROMPT, user_payload)
     except Exception as exc:
-        log.exception("FAQ LLM error: %s", exc)
+        log.error("FAQ LLM error: %s", type(exc).__name__)
         return NOT_FOUND_MSG
 
     answer = (raw or "").strip()
