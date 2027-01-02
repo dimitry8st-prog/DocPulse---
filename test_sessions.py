@@ -73,3 +73,47 @@ def test_reset_does_not_repeat_document_name():
         assert "private-marker" not in reply
         assert 18 not in bot._user_doc and 18 not in bot._expiry
     asyncio.run(check())
+
+
+def test_clear_during_progress_stops_followup_before_provider(monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    async def check():
+        uid = 82
+        progress = AsyncMock()
+        bot.remember_document(uid, SimpleNamespace(document_text="Synthetic fixture"))
+
+        async def clear_while_waiting(*args, **kwargs):
+            bot.forget_document(uid)
+            return progress
+
+        provider = Mock(return_value="unused")
+        monkeypatch.setattr(bot, "_llm", provider)
+        monkeypatch.setattr(bot, "answer_followup", Mock(return_value="unused"))
+        msg = SimpleNamespace(text="Что указано в разделе 2 документа?", from_user=SimpleNamespace(id=uid),
+                              answer=AsyncMock(side_effect=clear_while_waiting))
+        await bot.handle_text(msg)
+        progress.delete.assert_awaited_once()
+        provider.assert_not_called()
+        bot.answer_followup.assert_not_called()
+    asyncio.run(check())
+
+
+def test_clear_during_file_lookup_stops_download():
+    from unittest.mock import AsyncMock
+
+    async def check():
+        uid = 83
+        async def lookup(_):
+            bot.forget_document(uid)
+            return SimpleNamespace(file_path="fixture")
+
+        transport = AsyncMock()
+        transport.get_file.side_effect = lookup
+        doc = SimpleNamespace(file_id="fixture", file_name="test.pdf", mime_type="application/pdf", file_size=20)
+        msg = SimpleNamespace(from_user=SimpleNamespace(id=uid), document=doc, answer=AsyncMock())
+        await bot.handle_document(msg, transport)
+        transport.get_file.assert_awaited_once()
+        transport.download_file.assert_not_awaited()
+        assert uid not in bot._user_doc and uid not in bot._pending
+    asyncio.run(check())

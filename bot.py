@@ -313,7 +313,11 @@ async def handle_document(message: Message, bot: Bot) -> None:
         if _pending.get(uid) is not ticket:
             return
         file = await bot.get_file(doc.file_id)
+        if _pending.get(uid) is not ticket:
+            return
         buf = await bot.download_file(file.file_path)
+        if _pending.get(uid) is not ticket:
+            return
         pdf_bytes = buf.read(MAX_PDF_BYTES + 1)
         if not pdf_bytes.startswith(b"%PDF-") or len(pdf_bytes) > MAX_PDF_BYTES:
             raise DocumentAnalysisError(ADAPTIVE_UNRECOGNIZED_MSG)
@@ -401,6 +405,8 @@ async def handle_text(message: Message) -> None:
         log.info("event=route")
         wait = await message.answer("Сверяю с загруженным документом…")
         try:
+            if _user_doc.get(uid) is not session:
+                return
             answer = await asyncio.to_thread(
                 answer_followup,
                 question,
